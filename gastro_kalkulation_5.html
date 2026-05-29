@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gastro-Kalkulation | Deckungsbeitrags-Suite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #f38d0c;
+    --accent-dark: #c97008;
+    --accent-light: rgba(243,141,12,0.15);
+    --accent-pale: rgba(243,141,12,0.08);
+    --text: #f0ede8;
+    --text-muted: #a09d97;
+    --text-hint: #6b6864;
+    --border: rgba(255,255,255,0.07);
+    --border-strong: rgba(255,255,255,0.13);
+    --bg: #2e2e2c;
+    --surface: #3a3a37;
+    --surface2: #323230;
+    --surface3: #272725;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 14px; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* LAYOUT */
+  .app-shell { display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar {
+    background: var(--surface3);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: #1a1a1a;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: -0.5px;
+  }
+  .app-name { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+  .app-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .betrieb-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 12px 5px 8px;
+    font-size: 12px; font-weight: 500;
+    cursor: pointer;
+  }
+  .betrieb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+  .body-wrap { display: flex; flex: 1; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 200px;
+    min-width: 200px;
+    background: var(--surface3);
+    border-right: 1px solid var(--border);
+    padding: 16px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .nav-group-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 10px 10px 4px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 9px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-muted);
+    border: none; background: none; width: 100%; text-align: left;
+    transition: all .12s;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active {
+    background: var(--accent-light);
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+  /* MAIN */
+  .main-content { flex: 1; padding: 24px; overflow-y: auto; max-width: 900px; }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* SECTION TITLES */
+  .section-label {
+    font-size: 10px; font-weight: 600;
+    color: var(--text-hint);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    margin-top: 20px;
+  }
+  .section-label:first-child { margin-top: 0; }
+  .page-title { font-size: 20px; font-weight: 600; letter-spacing: -.4px; margin-bottom: 4px; color: var(--text); }
+  .page-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 600;
+    color: var(--text-hint);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* METRICS */
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .metric {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 14px;
+    border: 1px solid var(--border);
+  }
+  .metric-label { font-size: 11px; color: var(--text-muted); margin-bottom: 5px; }
+  .metric-value { font-size: 20px; font-weight: 600; letter-spacing: -.5px; font-family: 'DM Mono', monospace; }
+  .metric-value.green { color: var(--accent); }
+
+  /* FORMS */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .field { margin-bottom: 12px; }
+  label { font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 5px; font-weight: 500; }
+  input[type=number], input[type=text], select, textarea {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    transition: border-color .12s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(243,141,12,.18);
+  }
+  input[readonly] { background: var(--surface2); color: var(--text-muted); cursor: default; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all .12s;
+  }
+  .btn:hover { background: var(--surface2); border-color: var(--accent); }
+  .btn-primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+  .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+  /* TABLE */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+  .tbl th {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    font-weight: 600;
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: .03em;
+    background: var(--surface2);
+  }
+  .tbl th:first-child { border-radius: var(--radius) 0 0 0; }
+  .tbl th:last-child { border-radius: 0 var(--radius) 0 0; }
+  .tbl td { padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr.sum-row { background: var(--accent-pale); font-weight: 600; }
+  .tbl tr.sum-row td { color: var(--accent); }
+  .tbl input {
+    border: none; background: transparent;
+    width: 100%; font-size: 12px; color: var(--text); padding: 2px 0;
+    font-family: 'DM Mono', monospace;
+  }
+  .tbl input:focus { outline: none; background: var(--surface2); padding: 2px 6px; border-radius: 4px; }
+
+  /* UPLOAD */
+  .upload-zone {
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 13px;
+    transition: all .15s;
+  }
+  .upload-zone:hover { border-color: var(--accent); background: var(--accent-pale); color: var(--accent); }
+  .upload-zone-icon { font-size: 28px; margin-bottom: 8px; }
+
+  /* BADGES */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 20px;
+  }
+  .badge-green { background: var(--accent-light); color: var(--accent-dark); }
+  .badge-blue { background: rgba(243,141,12,0.12); color: var(--accent-dark); }
+  .badge-amber { background: rgba(255,255,255,0.07); color: var(--text-muted); }
+  .badge-red { background: #FEF2F2; color: #991b1b; }
+
+  /* INFO BOX */
+  .info-box {
+    background: var(--accent-pale);
+    border: 1px solid rgba(243,141,12,0.2);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--accent);
+    margin-bottom: 14px;
+    display: flex; align-items: flex-start; gap: 8px;
+    line-height: 1.5;
+  }
+
+  /* AI PARSER */
+  .ai-field-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .ai-field-row:last-child { border-bottom: none; font-weight: 600; }
+  .ai-field-label { color: var(--text-muted); }
+  .ai-field-val { font-family: 'DM Mono', monospace; font-weight: 500; }
+  .ai-spinner {
+    display: inline-block; width: 15px; height: 15px;
+    border: 2px solid rgba(255,255,255,0.1);
+    border-top-color: var(--accent);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    vertical-align: -3px; margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* PRICE BOX */
+  .price-box {
+    background: linear-gradient(135deg, rgba(243,141,12,0.1) 0%, rgba(243,141,12,0.04) 100%);
+    border: 1px solid rgba(243,141,12,0.15);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    text-align: center;
+    margin-top: 14px;
+  }
+  .price-main { font-size: 40px; font-weight: 700; color: var(--accent); font-family: 'DM Mono', monospace; letter-spacing: -1px; }
+  .price-label { font-size: 12px; color: var(--accent); margin-bottom: 6px; font-weight: 500; }
+
+  /* BETRIEBE */
+  .betrieb-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer;
+    transition: border-color .12s;
+  }
+  .betrieb-card:hover { border-color: var(--accent); }
+  .betrieb-card.active { border-color: var(--accent); border-width: 1.5px; }
+  .betrieb-avatar {
+    width: 38px; height: 38px;
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px;
+    margin-right: 12px;
+  }
+  .ba-green { background: var(--accent-light); color: var(--accent-dark); }
+  .ba-blue { background: rgba(243,141,12,0.12); color: var(--accent-dark); }
+
+  /* SPEISEKARTE */
+  .karte-section { margin-bottom: 20px; }
+  .karte-section-title {
+    font-size: 11px; font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--text-muted);
+    padding: 8px 0 6px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .karte-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 6px;
+  }
+  .karte-name { font-weight: 500; font-size: 13px; }
+  .karte-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .karte-price { color: var(--accent); font-family: 'DM Mono', monospace; font-weight: 600; font-size: 15px; color: var(--accent-dark); }
+
+  /* EXPORT */
+  .export-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+  }
+  .export-title { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+  .export-desc { font-size: 11px; color: var(--text-muted); }
+
+  /* SUBTAB */
+  .subtabs { display: flex; gap: 4px; margin-bottom: 16px; }
+  .subtab {
+    padding: 6px 14px; font-size: 12px; font-weight: 500;
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    background: none; cursor: pointer; color: var(--text-muted);
+    transition: all .12s;
+  }
+  .subtab.active { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+
+  /* ZUTATEN */
+  .zutaten-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .zutaten-tbl th { padding: 6px 8px; border-bottom: 1px solid var(--border); color: var(--text-muted); font-weight: 600; font-size: 11px; text-align: left; }
+  .zutaten-tbl td { padding: 5px 8px; border-bottom: 1px solid var(--border); }
+  .zutaten-tbl input, .zutaten-tbl select {
+    border: none; background: transparent; font-size: 12px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; padding: 2px; width: 100%;
+  }
+  .zutaten-tbl input:focus { outline: none; background: var(--surface2); padding: 2px 4px; border-radius: 3px; }
+
+  /* PROGRESS BAR */
+  .progress-track { height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width .3s; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--accent); color: #1a1a1a;
+    padding: 10px 18px; border-radius: var(--radius);
+    font-size: 13px; font-weight: 600;
+    opacity: 0; transform: translateY(8px);
+    transition: all .25s;
+    z-index: 999;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 640px) {
+    .sidebar {
+    width: 200px;
+    min-width: 200px;
+    background: var(--surface3);
+    border-right: 1px solid var(--border);
+    padding: 16px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+    .main-content { padding: 16px; }
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo-mark">G</div>
+    <div>
+      <div class="app-name">Gastro-Kalkulation</div>
+      <div class="app-sub" style="color:var(--accent)">Deckungsbeitrags-Suite</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="betrieb-pill" onclick="document.getElementById('panel-betriebe') && showPanel('betriebe')">
+      <div class="betrieb-dot"></div>
+      <span id="active-betrieb-name">Restaurant Zur Linde</span>
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <span class="badge badge-green">
+      <svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Gespeichert
+    </span>
+  </div>
+</div>
+
+<div class="body-wrap">
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="nav-group-label">Kalkulation</div>
+  <button class="nav-item active" onclick="showPanel('dashboard',this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+    Dashboard
+  </button>
+  <button class="nav-item" onclick="showPanel('bwa',this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M5 8h6M5 5.5h3M5 10.5h4"/></svg>
+    BWA & Kosten
+  </button>
+  <button class="nav-item" onclick="showPanel('hotel',this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 14V6l6-4 6 4v8"/><path d="M6 14v-4h4v4"/><path d="M8 2v2"/></svg>
+    Hotel+Restaurant
+  </button>
+  <button class="nav-item" onclick="showPanel('kasse',this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="4" width="13" height="9" rx="1.5"/><path d="M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1"/><circle cx="8" cy="8.5" r="1.5"/></svg>
+    Kassendaten
+  </button>
+  <button class="nav-item" onclick="showPanel('db',this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 2v6l4 2"/></svg>
+    Deckungsbeitrag
+  </button>
+  <button class="nav-item" onclick="showPanel('preis',this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10L9 3l4 4-7 7-4.5.5L2 10z"/><circle cx="11" cy="5" r="1"/></svg>
+    Verkaufspreis
+  </button>
+
+  <div class="nav-group-label">Produkte</div>
+  <button class="nav-item" onclick="showPanel('produktpass',this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h10a1 1 0 011 1v10a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M5 6h6M5 8.5h4M5 11h3"/></svg>
+    Produktpass
+  </button>
+  <button class="nav-item" onclick="showPanel('speisekarte',this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h10a1 1 0 011 1v10a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M5 5.5h6M5 8h6M5 10.5h3"/></svg>
+    Speisekarte
+  </button>
+
+  <div class="nav-group-label">Verwaltung</div>
+  <button class="nav-item" onclick="showPanel('betriebe',this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 14V6.5l6.5-4 6.5 4V14"/><path d="M6 14v-4h4v4"/></svg>
+    Betriebe
+  </button>
+  <button class="nav-item" onclick="showPanel('export',this)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v8M5 7l3 3 3-3"/><path d="M2 12v1a1 1 0 001 1h10a1 1 0 001-1v-1"/></svg>
+    Export
+  </button>
+</div>
+
+<!-- MAIN -->
+<div class="main-content">
+
+<!-- DASHBOARD -->
+<div id="panel-dashboard" class="panel active">
+  <div class="page-title">Dashboard</div>
+  <div class="page-sub">Übersicht für <span id="dash-betrieb">Restaurant Zur Linde</span></div>
+  <div class="metrics">
+    <div class="metric"><div class="metric-label">Gesamtkosten</div><div class="metric-value" id="d-gesamt">480.000 €</div></div>
+    <div class="metric"><div class="metric-label">Zu deckender Block</div><div class="metric-value green" id="d-block">350.000 €</div></div>
+    <div class="metric"><div class="metric-label">Gewinnziel</div><div class="metric-value" id="d-gewinn">48.000 €</div></div>
+    <div class="metric"><div class="metric-label">Produkte</div><div class="metric-value" id="d-produkte">3</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Umsatzverteilung</div>
+      <div style="font-size:13px">
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text-muted)">Küche (Speisen)</span><strong id="d-uk">290.000 €</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0"><span style="color:var(--text-muted)">Service (Getränke)</span><strong id="d-us">190.000 €</strong></div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="d-bar" style="width:60%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px">
+        <span id="d-ak">60,4% Küche</span><span id="d-as">39,6% Service</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Kostenblock</div>
+      <div style="font-size:13px">
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text-muted)">Personalkosten & sonstige</span><strong id="d-kk">—</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text-muted)">Materialeinsatz</span><strong id="d-mat">130.000 €</strong></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0"><span style="color:var(--text-muted)">Zu decken (ohne Material)</span><strong style="color:var(--accent)" id="d-zd">—</strong></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Schnellaktionen</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" onclick="showPanel('bwa')">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 2v8M5 7l3 3 3-3"/><path d="M2 12v1a1 1 0 001 1h10a1 1 0 001-1v-1"/></svg>
+        BWA hochladen
+      </button>
+      <button class="btn btn-sm" onclick="showPanel('preis')">Preis kalkulieren</button>
+      <button class="btn btn-sm" onclick="showPanel('produktpass')">+ Produkt anlegen</button>
+      <button class="btn btn-sm" onclick="showPanel('export')">Export</button>
+    </div>
+  </div>
+</div>
+
+<!-- BWA -->
+<div id="panel-bwa" class="panel">
+  <div class="page-title">BWA & Kosten</div>
+  <div class="page-sub">Betriebswirtschaftliche Auswertung eingeben oder hochladen</div>
+  <div class="card">
+    <div class="card-title">KI-Erkennung <span class="badge badge-blue">KI-Parser</span></div>
+    <div class="upload-zone" id="upload-bwa" onclick="startAIParser()">
+      <div class="upload-zone-icon">📄</div>
+      <div style="font-weight:500;margin-bottom:4px">BWA hochladen</div>
+      <div style="font-size:12px;color:var(--text-hint)">PDF oder Excel – KI erkennt alle Positionen automatisch</div>
+    </div>
+    <div id="ai-result" style="display:none;margin-top:12px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span class="badge badge-green">✓ Erkannt</span>
+        <span style="font-size:13px;font-weight:500">BWA-Daten automatisch übertragen</span>
+      </div>
+      <div id="ai-table"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-sm" onclick="acceptAI()">Daten übernehmen</button>
+        <button class="btn btn-sm" onclick="resetAI()">Neu hochladen</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Manuelle Eingabe</div>
+    <div class="grid2">
+      <div class="field"><label>Gesamtkosten inkl. Wareneinsatz (€)</label><input type="number" id="gesamtkosten" value="480000" oninput="recalcAll()"></div>
+      <div class="field"><label>Materialeinsatz / Wareneinsatz (€)</label><input type="number" id="materialeinsatz" value="130000" oninput="recalcAll()"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Benötigter Gewinn pro Jahr (€)</label><input type="number" id="gewinn" value="48000" oninput="recalcAll()"></div>
+      <div class="field"><label>Zu deckender Kostenblock (berechnet)</label><input type="number" id="kostenblock" readonly></div>
+    </div>
+  </div>
+</div>
+
+<!-- HOTEL+RESTAURANT -->
+<div id="panel-hotel" class="panel">
+  <div class="page-title">Hotel + Restaurant Aufteilung</div>
+  <div class="page-sub">Gemeinsame BWA-Kosten anteilig auf die Gastronomie umlegen</div>
+
+  <div class="info-box" style="margin-bottom:16px">
+    🏨 Dein Betrieb hat eine gemeinsame BWA für Hotel und Restaurant. Dieses Modul berechnet, welcher Anteil der Gesamtkosten auf die Gastronomie entfällt — und überträgt das Ergebnis automatisch in die BWA-Kalkulation.
+  </div>
+
+  <!-- SCHRITT 1: BETRIEBSKENNZAHLEN -->
+  <div class="card">
+    <div class="card-title">Schritt 1 — Betriebskennzahlen</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px">Diese Werte bilden die Basis für alle automatischen Verteilungsschlüssel.</div>
+    <div class="grid2">
+      <div class="field">
+        <label>Gesamtfläche Betrieb (m²)</label>
+        <input type="number" id="h-flaeche-gesamt" value="1200" oninput="recalcHotel()">
+      </div>
+      <div class="field">
+        <label>davon Restaurantfläche (m²)</label>
+        <input type="number" id="h-flaeche-gastro" value="380" oninput="recalcHotel()">
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>Gesamtumsatz Betrieb (€/Jahr)</label>
+        <input type="number" id="h-umsatz-gesamt" value="1200000" oninput="recalcHotel()">
+      </div>
+      <div class="field">
+        <label>davon Gastro-Umsatz (€/Jahr)</label>
+        <input type="number" id="h-umsatz-gastro" value="480000" oninput="recalcHotel()">
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>Mitarbeiter gesamt (VZÄ)</label>
+        <input type="number" id="h-ma-gesamt" value="25" step="0.5" oninput="recalcHotel()">
+      </div>
+      <div class="field">
+        <label>davon Gastro-Mitarbeiter (VZÄ)</label>
+        <input type="number" id="h-ma-gastro" value="10" step="0.5" oninput="recalcHotel()">
+      </div>
+    </div>
+    <!-- Schlüssel-Übersicht -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:6px">
+      <div class="metric"><div class="metric-label">Flächenschlüssel</div><div class="metric-value green" id="h-key-flaeche">31,7%</div></div>
+      <div class="metric"><div class="metric-label">Umsatzschlüssel</div><div class="metric-value green" id="h-key-umsatz">40,0%</div></div>
+      <div class="metric"><div class="metric-label">Mitarbeiterschlüssel</div><div class="metric-value green" id="h-key-ma">40,0%</div></div>
+    </div>
+  </div>
+
+  <!-- SCHRITT 2: KOSTENPOSITIONEN -->
+  <div class="card">
+    <div class="card-title">Schritt 2 — Kostenpositionen aufteilen
+      <span class="badge badge-blue">KI-Vorschlag aktiv</span>
+    </div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px">Die KI schlägt für jede Position den betriebswirtschaftlich korrekten Schlüssel vor. Du kannst jeden Schlüssel manuell überschreiben.</div>
+
+    <div id="h-positionen" style="display:flex;flex-direction:column;gap:10px"></div>
+
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn btn-sm" onclick="addHotelPosition()">+ Position hinzufügen</button>
+    </div>
+  </div>
+
+  <!-- SCHRITT 3: ERGEBNIS -->
+  <div class="card">
+    <div class="card-title">Schritt 3 — Ergebnis: Gastro-Kostenblock</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px">Summe aller auf die Gastronomie umgelegten Kosten — wird automatisch in die BWA-Kalkulation übernommen.</div>
+
+    <div id="h-ergebnis-tabelle" style="font-size:13px"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px">
+      <div class="metric"><div class="metric-label">Gesamtkosten Betrieb</div><div class="metric-value" id="h-res-gesamt">—</div></div>
+      <div class="metric"><div class="metric-label">Gastro-Anteil (gewichtet)</div><div class="metric-value green" id="h-res-anteil">—</div></div>
+      <div class="metric"><div class="metric-label">Gastro-Kosten (umgelegt)</div><div class="metric-value green" id="h-res-kosten">—</div></div>
+    </div>
+
+    <div id="h-transfer-box" style="display:none;margin-top:14px;background:var(--accent-pale);border:1px solid rgba(243,141,12,0.25);border-radius:var(--radius);padding:14px">
+      <div style="font-size:13px;font-weight:600;margin-bottom:6px;color:var(--accent)">✓ Bereit für Übertragung</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Die berechneten Gastro-Kosten werden als Gesamtkosten in die BWA-Kalkulation eingetragen.</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:6px">
+        <span style="color:var(--text-muted)">Gesamtkosten (Gastro-Anteil)</span>
+        <strong id="h-transfer-kosten" style="color:var(--accent);font-family:'DM Mono',monospace">—</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:10px">
+        <span style="color:var(--text-muted)">davon Wareneinsatz (direkt zuordenbar)</span>
+        <strong id="h-transfer-material" style="font-family:'DM Mono',monospace">—</strong>
+      </div>
+      <button class="btn btn-primary" onclick="transferToBWA()">→ In BWA-Kalkulation übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<!-- KASSE -->
+<div id="panel-kasse" class="panel">
+  <div class="page-title">Kassendaten</div>
+  <div class="page-sub">Umsatzaufteilung aus dem Kassensystem</div>
+  <div class="card">
+    <div class="card-title">Kassenexport <span class="badge badge-blue">KI-Parser</span></div>
+    <div class="upload-zone" onclick="alert('Kassenexport-Parser: Unterstützt Lightspeed, Gastrofix, orderbird, DISH und eigene CSV-Exporte. In der nächsten Version hochladbar.')">
+      <div class="upload-zone-icon">🧾</div>
+      <div style="font-weight:500;margin-bottom:4px">Kassenexport hochladen</div>
+      <div style="font-size:12px;color:var(--text-hint)">CSV oder Excel · Lightspeed, Gastrofix, orderbird, DISH</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Umsatzaufteilung</div>
+    <div class="grid2">
+      <div class="field"><label>Umsatz Küche / Speisen (€)</label><input type="number" id="umsatz-k" value="290000" oninput="recalcAll()"></div>
+      <div class="field"><label>Umsatz Service / Getränke (€)</label><input type="number" id="umsatz-s" value="190000" oninput="recalcAll()"></div>
+    </div>
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">Anteil Küche</div><div class="metric-value green" id="k-ant">60,4%</div></div>
+      <div class="metric"><div class="metric-label">Anteil Service</div><div class="metric-value" id="s-ant">39,6%</div></div>
+      <div class="metric"><div class="metric-label">DB-Block Küche</div><div class="metric-value" id="k-dbblock">—</div></div>
+      <div class="metric"><div class="metric-label">DB-Block Service</div><div class="metric-value" id="s-dbblock">—</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- DECKUNGSBEITRAG -->
+<div id="panel-db" class="panel">
+  <div class="page-title">Deckungsbeitrag</div>
+  <div class="page-sub">Erforderlicher DB und Gewinnaufschlag pro Portion nach Kategorie</div>
+  <div class="info-box">ℹ️ DB/Portion und Gewinn/Portion werden automatisch aus BWA + Kassendaten berechnet.</div>
+  <div class="card">
+    <div class="card-title">Küche – Speisen <span class="badge badge-green" id="db-k-lbl">—</span></div>
+    <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th style="width:22%">Kategorie</th><th style="width:16%">Portionen/J.</th><th style="width:18%">Netto-Umsatz</th><th style="width:12%">Anteil</th><th style="width:16%">DB/Port.</th><th style="width:16%">Gew./Port.</th></tr></thead>
+      <tbody id="ktbl">
+        <tr><td>Vorspeisen</td><td><input type="number" class="k-anz" value="1200" oninput="recalcAll()"></td><td><input type="number" class="k-ums" value="18000" oninput="recalcAll()"></td><td class="k-vert">—</td><td class="k-dbp">—</td><td class="k-gwp">—</td></tr>
+        <tr><td>Hauptgerichte</td><td><input type="number" class="k-anz" value="3800" oninput="recalcAll()"></td><td><input type="number" class="k-ums" value="152000" oninput="recalcAll()"></td><td class="k-vert">—</td><td class="k-dbp">—</td><td class="k-gwp">—</td></tr>
+        <tr><td>Nachspeisen</td><td><input type="number" class="k-anz" value="900" oninput="recalcAll()"></td><td><input type="number" class="k-ums" value="12000" oninput="recalcAll()"></td><td class="k-vert">—</td><td class="k-dbp">—</td><td class="k-gwp">—</td></tr>
+        <tr class="sum-row"><td>Summe</td><td id="k-sa">—</td><td id="k-su">—</td><td>100%</td><td id="k-sdb">—</td><td id="k-sgw">—</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Service – Getränke <span class="badge badge-green" id="db-s-lbl">—</span></div>
+    <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th style="width:22%">Kategorie</th><th style="width:16%">Portionen/J.</th><th style="width:18%">Netto-Umsatz</th><th style="width:12%">Anteil</th><th style="width:16%">DB/Port.</th><th style="width:16%">Gew./Port.</th></tr></thead>
+      <tbody id="stbl">
+        <tr><td>Wein</td><td><input type="number" class="s-anz" value="800" oninput="recalcAll()"></td><td><input type="number" class="s-ums" value="42000" oninput="recalcAll()"></td><td class="s-vert">—</td><td class="s-dbp">—</td><td class="s-gwp">—</td></tr>
+        <tr><td>Aperitif</td><td><input type="number" class="s-anz" value="300" oninput="recalcAll()"></td><td><input type="number" class="s-ums" value="9000" oninput="recalcAll()"></td><td class="s-vert">—</td><td class="s-dbp">—</td><td class="s-gwp">—</td></tr>
+        <tr><td>Bier</td><td><input type="number" class="s-anz" value="2200" oninput="recalcAll()"></td><td><input type="number" class="s-ums" value="33000" oninput="recalcAll()"></td><td class="s-vert">—</td><td class="s-dbp">—</td><td class="s-gwp">—</td></tr>
+        <tr><td>AFG</td><td><input type="number" class="s-anz" value="1800" oninput="recalcAll()"></td><td><input type="number" class="s-ums" value="21600" oninput="recalcAll()"></td><td class="s-vert">—</td><td class="s-dbp">—</td><td class="s-gwp">—</td></tr>
+        <tr><td>Heißgetränke</td><td><input type="number" class="s-anz" value="1400" oninput="recalcAll()"></td><td><input type="number" class="s-ums" value="16800" oninput="recalcAll()"></td><td class="s-vert">—</td><td class="s-dbp">—</td><td class="s-gwp">—</td></tr>
+        <tr><td>Schnaps</td><td><input type="number" class="s-anz" value="500" oninput="recalcAll()"></td><td><input type="number" class="s-ums" value="12500" oninput="recalcAll()"></td><td class="s-vert">—</td><td class="s-dbp">—</td><td class="s-gwp">—</td></tr>
+        <tr class="sum-row"><td>Summe</td><td id="s-sa">—</td><td id="s-su">—</td><td>100%</td><td id="s-sdb">—</td><td id="s-sgw">—</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- VERKAUFSPREIS -->
+<div id="panel-preis" class="panel">
+  <div class="page-title">Verkaufspreis</div>
+  <div class="page-sub">Deckungsbeitragsbasierte Preiskalkulation pro Produkt</div>
+  <div class="card">
+    <div class="card-title">Steuereinstellungen</div>
+    <div class="grid2">
+      <div class="field">
+        <label>Land / MwSt-Vorlage</label>
+        <select id="mwst-land" onchange="applyMwStLand()">
+          <option value="de">🇩🇪 Deutschland</option>
+          <option value="at">🇦🇹 Österreich</option>
+          <option value="ch">🇨🇭 Schweiz</option>
+          <option value="custom">✏️ Benutzerdefiniert</option>
+        </select>
+      </div>
+      <div class="field" style="display:flex;gap:8px;align-items:flex-end">
+        <div style="flex:1">
+          <label>MwSt. Speisen (%)</label>
+          <input type="number" id="mwst-speisen" value="7" step="0.1" min="0" max="100" oninput="onMwStCustom()">
+        </div>
+        <div style="flex:1">
+          <label>MwSt. Getränke (%)</label>
+          <input type="number" id="mwst-getraenke" value="19" step="0.1" min="0" max="100" oninput="onMwStCustom()">
+        </div>
+      </div>
+    </div>
+    <div id="mwst-info" style="font-size:11px;color:var(--text-muted);margin-top:2px;line-height:1.5">
+      🇩🇪 Deutschland: Speisen 7% · Getränke (außer Wasser/Saft) 19%
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Produktauswahl</div>
+    <div class="grid2">
+      <div class="field"><label>Produktname</label><input type="text" id="p-name" value="Wiener Schnitzel" oninput="recalcPreis()"></div>
+      <div class="field"><label>Kategorie</label>
+        <select id="p-kat" onchange="recalcPreis()">
+          <option value="Vorspeisen">Küche – Vorspeisen</option>
+          <option value="Hauptgerichte" selected>Küche – Hauptgerichte</option>
+          <option value="Nachspeisen">Küche – Nachspeisen</option>
+          <option value="Wein">Service – Wein</option>
+          <option value="Aperitif">Service – Aperitif</option>
+          <option value="Bier">Service – Bier</option>
+          <option value="AFG">Service – AFG</option>
+          <option value="Heißgetränke">Service – Heißgetränke</option>
+          <option value="Schnaps">Service – Schnaps</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" style="max-width:300px"><label>Wareneinsatz Netto (€)</label><input type="number" id="p-ware" value="4.80" step="0.01" oninput="recalcPreis()"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Preisaufbau</div>
+    <table style="width:100%;border-collapse:collapse;font-size:14px">
+      <tr><td style="padding:8px 0;color:var(--text-muted);border-bottom:1px solid var(--border)">Wareneinsatz</td><td style="text-align:right;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace" id="r-ware">4,80 €</td></tr>
+      <tr><td style="padding:8px 0;color:var(--text-muted);border-bottom:1px solid var(--border)">+ Deckungsbeitrag</td><td style="text-align:right;border-bottom:1px solid var(--border);color:var(--accent);font-family:'DM Mono',monospace;font-weight:600" id="r-db">—</td></tr>
+      <tr><td style="padding:8px 0;color:var(--text-muted);border-bottom:1px solid var(--border)">+ Gewinnaufschlag</td><td style="text-align:right;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace" id="r-gew">—</td></tr>
+      <tr><td style="padding:8px 0;font-weight:600;border-bottom:1px solid var(--border)">Verkaufspreis Netto</td><td style="text-align:right;border-bottom:1px solid var(--border);font-weight:600;font-family:'DM Mono',monospace" id="r-netto">—</td></tr>
+      <tr><td style="padding:8px 0;color:var(--text-muted)" id="r-mwst-label">+ 19% MwSt.</td><td style="text-align:right;font-family:'DM Mono',monospace" id="r-mwst">—</td></tr>
+    </table>
+    <div class="price-box">
+      <div class="price-label" id="r-namelbl">Wiener Schnitzel</div>
+      <div class="price-main" id="r-brutto">—</div>
+      <div style="font-size:12px;color:var(--accent);margin-top:4px" id="r-mwst-sub">inkl. 19% MwSt. · empfohlener Verkaufspreis</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveProdukt()">In Produktpass speichern</button>
+      <button class="btn" onclick="window.print()">PDF drucken</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUKTPASS -->
+<div id="panel-produktpass" class="panel">
+  <div class="page-title">Produktpass</div>
+  <div class="page-sub">Rezepte, Zutaten und Wareneinsatz pro Gericht</div>
+  <div class="subtabs">
+    <button class="subtab active" onclick="showSub('pp-list',this)">Meine Produkte</button>
+    <button class="subtab" onclick="showSub('pp-new',this)">+ Neues Produkt</button>
+  </div>
+  <div id="pp-list">
+    <div id="pp-render"></div>
+  </div>
+  <div id="pp-new" style="display:none">
+    <div class="card">
+      <div class="card-title">Produktdaten</div>
+      <div class="grid2">
+        <div class="field"><label>Produktname</label><input type="text" id="pp-name" placeholder="z.B. Wiener Schnitzel"></div>
+        <div class="field"><label>Kategorie</label>
+          <select id="pp-kat">
+            <option>Vorspeisen</option><option selected>Hauptgerichte</option><option>Nachspeisen</option>
+            <option>Wein</option><option>Bier</option><option>AFG</option><option>Heißgetränke</option><option>Schnaps</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANRICHTUNGSBILD -->
+    <div class="card">
+      <div class="card-title">Anrichtungsbild</div>
+      <div style="display:flex;gap:16px;align-items:flex-start">
+        <div id="pp-img-preview" style="width:140px;min-width:140px;height:105px;border-radius:var(--radius);background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">
+          <div id="pp-img-placeholder" style="text-align:center;color:var(--text-hint);font-size:12px">
+            <div style="font-size:28px;margin-bottom:4px">🍽️</div>
+            <div>Kein Bild</div>
+          </div>
+          <img id="pp-img-tag" style="display:none;width:100%;height:100%;object-fit:cover" alt="Anrichtungsbild">
+        </div>
+        <div style="flex:1">
+          <div id="pp-img-dropzone"
+            style="border:1.5px dashed var(--border-strong);border-radius:var(--radius);padding:20px;text-align:center;cursor:pointer;transition:all .15s;font-size:13px;color:var(--text-muted)"
+            onclick="document.getElementById('pp-img-input').click()"
+            ondragover="event.preventDefault();this.style.borderColor='var(--accent)';this.style.background='var(--accent-pale)'"
+            ondragleave="this.style.borderColor='';this.style.background=''"
+            ondrop="handleImgDrop(event)">
+            <div style="font-size:22px;margin-bottom:6px">📷</div>
+            <div style="font-weight:500;margin-bottom:3px">Bild hierher ziehen</div>
+            <div style="font-size:11px;color:var(--text-hint)">oder klicken zum Auswählen · JPG, PNG, WEBP</div>
+          </div>
+          <input type="file" id="pp-img-input" accept="image/*" style="display:none" onchange="handleImgFile(this)">
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn btn-sm" onclick="document.getElementById('pp-img-input').click()">📁 Datei auswählen</button>
+            <button class="btn btn-sm" id="pp-img-remove" onclick="removeImg()" style="display:none">✕ Entfernen</button>
+          </div>
+          <div style="font-size:11px;color:var(--text-hint);margin-top:6px">Empfehlung: Foto des fertig angerichteten Tellers für den Küchenchef</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZUBEREITUNGSSCHRITTE -->
+    <div class="card">
+      <div class="card-title">Zubereitung — Schritt für Schritt
+        <button class="btn btn-sm" onclick="addZubereitungsSchritt()" style="margin-left:auto">+ Schritt</button>
+      </div>
+      <div class="info-box" style="margin-bottom:12px">📋 Liste jeden Schritt so genau auf, dass auch ein neuer Mitarbeiter das Gericht reproduzieren kann.</div>
+      <div id="schritte-liste" style="display:flex;flex-direction:column;gap:8px">
+        <div class="schritt-row" style="display:flex;gap:10px;align-items:flex-start">
+          <div style="min-width:26px;height:26px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:6px">1</div>
+          <textarea class="schritt-input" rows="2" placeholder="z.B. Kalbsschnitzel zwischen zwei Lagen Frischhaltefolie auf ca. 3 mm Stärke klopfen." style="flex:1;resize:vertical;font-size:13px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif"></textarea>
+          <button onclick="removeSchritt(this)" style="border:none;background:none;cursor:pointer;color:var(--text-hint);font-size:18px;padding:4px;margin-top:4px">×</button>
+        </div>
+        <div class="schritt-row" style="display:flex;gap:10px;align-items:flex-start">
+          <div style="min-width:26px;height:26px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:6px">2</div>
+          <textarea class="schritt-input" rows="2" placeholder="z.B. Fleisch salzen und pfeffern, in Mehl, Ei und Semmelbrösel wenden." style="flex:1;resize:vertical;font-size:13px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif"></textarea>
+          <button onclick="removeSchritt(this)" style="border:none;background:none;cursor:pointer;color:var(--text-hint);font-size:18px;padding:4px;margin-top:4px">×</button>
+        </div>
+        <div class="schritt-row" style="display:flex;gap:10px;align-items:flex-start">
+          <div style="min-width:26px;height:26px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:6px">3</div>
+          <textarea class="schritt-input" rows="2" placeholder="z.B. In reichlich Butterschmalz bei mittlerer Hitze ca. 3–4 Min. je Seite goldbraun ausbacken." style="flex:1;resize:vertical;font-size:13px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif"></textarea>
+          <button onclick="removeSchritt(this)" style="border:none;background:none;cursor:pointer;color:var(--text-hint);font-size:18px;padding:4px;margin-top:4px">×</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Zutaten & Wareneinsatz <button class="btn btn-sm" onclick="addZutat()" style="margin-left:auto">+ Zutat</button></div>
+      <table class="zutaten-tbl" id="ztbl">
+        <thead><tr><th>Zutat</th><th>Menge</th><th>Einheit</th><th>€/Einheit</th><th>Kosten</th><th></th></tr></thead>
+        <tbody id="ztbody">
+          <tr>
+            <td><input type="text" value="Kalbsschnitzel"></td>
+            <td><input type="number" value="200" oninput="calcZ()"></td>
+            <td><select><option>g</option><option>kg</option><option>ml</option><option>Stk</option></select></td>
+            <td><input type="number" value="0.028" step="0.001" oninput="calcZ()"></td>
+            <td class="zc">5,60 €</td>
+            <td><button onclick="this.closest('tr').remove();calcZ()" style="border:none;background:none;cursor:pointer;color:var(--text-muted);font-size:16px">×</button></td>
+          </tr>
+          <tr>
+            <td><input type="text" value="Semmelbrösel"></td>
+            <td><input type="number" value="50" oninput="calcZ()"></td>
+            <td><select><option>g</option><option>kg</option><option>ml</option><option>Stk</option></select></td>
+            <td><input type="number" value="0.003" step="0.001" oninput="calcZ()"></td>
+            <td class="zc">0,15 €</td>
+            <td><button onclick="this.closest('tr').remove();calcZ()" style="border:none;background:none;cursor:pointer;color:var(--text-muted);font-size:16px">×</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        <span style="font-size:13px;color:var(--text-muted)">Gesamter Wareneinsatz</span>
+        <span style="font-size:18px;font-weight:700;color:var(--accent);font-family:'DM Mono',monospace" id="z-total">5,75 €</span>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveNewProdukt()">Produkt speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- SPEISEKARTE -->
+<div id="panel-speisekarte" class="panel">
+  <div class="page-title">Speisekarte</div>
+  <div class="page-sub">Alle Produkte mit kalkulierten Verkaufspreisen</div>
+  <div id="sk-render"></div>
+</div>
+
+<!-- BETRIEBE -->
+<div id="panel-betriebe" class="panel">
+  <div class="page-title">Betriebe</div>
+  <div class="page-sub">Verwalte mehrere Betriebe und Beratungskunden</div>
+  <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+    <button class="btn btn-primary btn-sm" onclick="addBetrieb()">+ Neuer Betrieb</button>
+  </div>
+  <div class="betrieb-card active" id="bc-0">
+    <div style="display:flex;align-items:center">
+      <div class="betrieb-avatar ba-green">RL</div>
+      <div><div style="font-weight:600;font-size:13px">Restaurant Zur Linde</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px">3 Produkte · Zuletzt geändert: heute</div></div>
+    </div>
+    <span class="badge badge-green">Aktiv</span>
+  </div>
+  <div class="betrieb-card" id="bc-1">
+    <div style="display:flex;align-items:center">
+      <div class="betrieb-avatar ba-blue">HA</div>
+      <div><div style="font-weight:600;font-size:13px">Hotel Alpenblick</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px">0 Produkte · Neu</div></div>
+    </div>
+    <span class="badge badge-amber">Einrichten</span>
+  </div>
+  <div class="info-box" style="margin-top:16px">🔒 Alle Daten werden ausschließlich lokal im Browser gespeichert (localStorage). Kein Upload auf externe Server. DSGVO-konform.</div>
+</div>
+
+<!-- EXPORT -->
+<div id="panel-export" class="panel">
+  <div class="page-title">Export</div>
+  <div class="page-sub">Berichte und Daten exportieren</div>
+  <div class="export-row">
+    <div><div class="export-title">Speisekarte mit Preisen</div><div class="export-desc">Alle Produkte mit DB-kalkulierten Verkaufspreisen als PDF</div></div>
+    <button class="btn btn-primary btn-sm" onclick="window.print()">PDF drucken</button>
+  </div>
+  <div class="export-row">
+    <div><div class="export-title">Kalkulations-Übersicht</div><div class="export-desc">BWA, Kostenverteilung und DB-Berechnung als Tabelle</div></div>
+    <button class="btn btn-sm" onclick="exportCSV()">CSV exportieren</button>
+  </div>
+  <div class="export-row">
+    <div><div class="export-title">Produktpass-PDF</div><div class="export-desc">Einzelne Produkte mit Rezept und Kalkulation für den Küchenchef</div></div>
+    <button class="btn btn-sm" onclick="window.print()">Drucken / PDF</button>
+  </div>
+  <div class="export-row">
+    <div><div class="export-title">Alle Daten sichern</div><div class="export-desc">Gesamten Datenstand als JSON-Datei herunterladen</div></div>
+    <button class="btn btn-sm" onclick="exportJSON()">JSON exportieren</button>
+  </div>
+</div>
+
+</div><!-- end main -->
+</div><!-- end body-wrap -->
+</div><!-- end app-shell -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+const fmtE=n=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)+'\u00a0€';
+const fmtN=n=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:0,maximumFractionDigits:0}).format(n)+'\u00a0€';
+const fmtP=n=>(n*100).toFixed(1)+'%';
+const v=id=>{const e=document.getElementById(id);return e?parseFloat(e.value)||0:0};
+const set=(id,val)=>{const e=document.getElementById(id);if(e)e.textContent=val};
+
+let produkte=[];
+let betriebe=[{name:'Restaurant Zur Linde',initials:'RL',produkte:0},{name:'Hotel Alpenblick',initials:'HA',produkte:0}];
+let activeBetrieb=0;
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+function showPanel(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const panel=document.getElementById('panel-'+id);
+  if(panel)panel.classList.add('active');
+  if(btn){btn.classList.add('active');}
+  else{
+    document.querySelectorAll('.nav-item').forEach(n=>{
+      if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+id+"'"))n.classList.add('active');
+    });
+  }
+  if(id==='produktpass')renderPP();
+  if(id==='speisekarte')renderSK();
+  if(id==='hotel'){recalcHotel();}
+}
+
+function showSub(id,btn){
+  ['pp-list','pp-new'].forEach(t=>{
+    const el=document.getElementById(t);
+    if(el)el.style.display=(t===id?'block':'none');
+  });
+  document.querySelectorAll('.subtab').forEach(s=>s.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  if(id==='pp-list')renderPP();
+}
+
+function recalcAll(){
+  const gk=v('gesamtkosten'),mat=v('materialeinsatz'),gew=v('gewinn');
+  const kb=gk-mat;
+  const el=document.getElementById('kostenblock');
+  if(el)el.value=kb.toFixed(2);
+  set('d-gesamt',fmtN(gk)); set('d-block',fmtN(kb)); set('d-gewinn',fmtN(gew)); set('d-mat',fmtN(mat));
+  set('d-kk',fmtN(gk-mat-gew)); set('d-zd',fmtN(kb));
+
+  const uk=v('umsatz-k'),us=v('umsatz-s'),ut=uk+us;
+  const aK=ut>0?uk/ut:0,aS=ut>0?us/ut:0;
+  set('d-uk',fmtN(uk)); set('d-us',fmtN(us));
+  const bar=document.getElementById('d-bar');
+  if(bar)bar.style.width=(aK*100).toFixed(1)+'%';
+  set('d-ak',fmtP(aK)+' Küche'); set('d-as',fmtP(aS)+' Service');
+  set('k-ant',fmtP(aK)); set('s-ant',fmtP(aS));
+
+  const dkK=kb*aK,dkS=kb*aS,gwK=gew*aK,gwS=gew*aS;
+  set('k-dbblock',fmtN(dkK)); set('s-dbblock',fmtN(dkS));
+  set('db-k-lbl',fmtN(dkK)); set('db-s-lbl',fmtN(dkS));
+
+  const kA=[...document.querySelectorAll('.k-anz')].map(e=>parseFloat(e.value)||0);
+  const kU=[...document.querySelectorAll('.k-ums')].map(e=>parseFloat(e.value)||0);
+  const kV=document.querySelectorAll('.k-vert'),kD=document.querySelectorAll('.k-dbp'),kG=document.querySelectorAll('.k-gwp');
+  const tkU=kU.reduce((a,b)=>a+b,0),tkA=kA.reduce((a,b)=>a+b,0);
+  kU.forEach((u,i)=>{const vt=tkU>0?u/tkU:0;if(kV[i])kV[i].textContent=fmtP(vt);if(kD[i])kD[i].textContent=kA[i]>0?fmtE(dkK*vt/kA[i]):'—';if(kG[i])kG[i].textContent=kA[i]>0?fmtE(gwK*vt/kA[i]):'—';});
+  set('k-sa',new Intl.NumberFormat('de-DE').format(tkA)); set('k-su',fmtN(tkU));
+  set('k-sdb',tkA>0?fmtE(dkK/tkA):'—'); set('k-sgw',tkA>0?fmtE(gwK/tkA):'—');
+
+  const sA=[...document.querySelectorAll('.s-anz')].map(e=>parseFloat(e.value)||0);
+  const sU=[...document.querySelectorAll('.s-ums')].map(e=>parseFloat(e.value)||0);
+  const sV=document.querySelectorAll('.s-vert'),sD=document.querySelectorAll('.s-dbp'),sG=document.querySelectorAll('.s-gwp');
+  const tsU=sU.reduce((a,b)=>a+b,0),tsA=sA.reduce((a,b)=>a+b,0);
+  sU.forEach((u,i)=>{const vt=tsU>0?u/tsU:0;if(sV[i])sV[i].textContent=fmtP(vt);if(sD[i])sD[i].textContent=sA[i]>0?fmtE(dkS*vt/sA[i]):'—';if(sG[i])sG[i].textContent=sA[i]>0?fmtE(gwS*vt/sA[i]):'—';});
+  set('s-sa',new Intl.NumberFormat('de-DE').format(tsA)); set('s-su',fmtN(tsU));
+  set('s-sdb',tsA>0?fmtE(dkS/tsA):'—'); set('s-sgw',tsA>0?fmtE(gwS/tsA):'—');
+
+  recalcPreis();
+  saveToStorage();
+}
+
+// --- ANRICHTUNGSBILD ---
+let ppImgData = null;
+
+function handleImgFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => setImgPreview(e.target.result);
+  reader.readAsDataURL(file);
+}
+
+function handleImgDrop(e) {
+  e.preventDefault();
+  const dropzone = document.getElementById('pp-img-dropzone');
+  dropzone.style.borderColor = ''; dropzone.style.background = '';
+  const file = e.dataTransfer.files[0];
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = ev => setImgPreview(ev.target.result);
+  reader.readAsDataURL(file);
+}
+
+function setImgPreview(dataUrl) {
+  ppImgData = dataUrl;
+  const img = document.getElementById('pp-img-tag');
+  const placeholder = document.getElementById('pp-img-placeholder');
+  const removeBtn = document.getElementById('pp-img-remove');
+  img.src = dataUrl; img.style.display = 'block';
+  placeholder.style.display = 'none';
+  removeBtn.style.display = 'inline-flex';
+}
+
+function removeImg() {
+  ppImgData = null;
+  document.getElementById('pp-img-tag').style.display = 'none';
+  document.getElementById('pp-img-tag').src = '';
+  document.getElementById('pp-img-placeholder').style.display = 'block';
+  document.getElementById('pp-img-remove').style.display = 'none';
+  document.getElementById('pp-img-input').value = '';
+}
+
+// --- ZUBEREITUNGSSCHRITTE ---
+function addZubereitungsSchritt() {
+  const liste = document.getElementById('schritte-liste');
+  const num = liste.querySelectorAll('.schritt-row').length + 1;
+  const div = document.createElement('div');
+  div.className = 'schritt-row';
+  div.style.cssText = 'display:flex;gap:10px;align-items:flex-start';
+  div.innerHTML = `<div style="min-width:26px;height:26px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:6px">${num}</div><textarea class="schritt-input" rows="2" placeholder="Schritt ${num} beschreiben…" style="flex:1;resize:vertical;font-size:13px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif"></textarea><button onclick="removeSchritt(this)" style="border:none;background:none;cursor:pointer;color:var(--text-hint);font-size:18px;padding:4px;margin-top:4px">×</button>`;
+  liste.appendChild(div);
+}
+
+function removeSchritt(btn) {
+  btn.closest('.schritt-row').remove();
+  renumberSchritte();
+}
+
+function renumberSchritte() {
+  document.querySelectorAll('#schritte-liste .schritt-row').forEach((row, i) => {
+    const num = row.querySelector('div');
+    if (num) num.textContent = i + 1;
+  });
+}
+
+function getSchritte() {
+  return [...document.querySelectorAll('#schritte-liste .schritt-input')]
+    .map(t => t.value.trim()).filter(Boolean);
+}
+
+function resetProduktForm() {
+  document.getElementById('pp-name').value = '';
+  document.getElementById('pp-kat').value = 'Hauptgerichte';
+  removeImg();
+  // Reset schritte to 3 empty
+  const liste = document.getElementById('schritte-liste');
+  liste.innerHTML = '';
+  for (let i = 1; i <= 3; i++) {
+    const div = document.createElement('div');
+    div.className = 'schritt-row';
+    div.style.cssText = 'display:flex;gap:10px;align-items:flex-start';
+    div.innerHTML = `<div style="min-width:26px;height:26px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:6px">${i}</div><textarea class="schritt-input" rows="2" placeholder="Schritt ${i}…" style="flex:1;resize:vertical;font-size:13px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif"></textarea><button onclick="removeSchritt(this)" style="border:none;background:none;cursor:pointer;color:var(--text-hint);font-size:18px;padding:4px;margin-top:4px">×</button>`;
+    liste.appendChild(div);
+  }
+  // Reset zutaten
+  document.getElementById('ztbody').innerHTML = `<tr><td><input type="text" placeholder="Zutat" style="width:100%;border:none;background:transparent;font-size:12px;color:var(--color-text-primary)"></td><td><input type="number" value="100" style="width:60px;border:none;background:transparent;font-size:12px;" oninput="calcZ()"></td><td><select style="font-size:11px;padding:2px 4px;border:1px solid var(--border);border-radius:4px"><option>g</option><option>kg</option><option>ml</option><option>Stk</option></select></td><td><input type="number" value="0.01" step="0.001" style="width:70px;border:none;background:transparent;font-size:12px;" oninput="calcZ()"></td><td class="zc">1,00 €</td><td><button onclick="this.closest('tr').remove();calcZ()" style="border:none;background:none;cursor:pointer;color:var(--text-muted);font-size:16px">×</button></td></tr>`;
+}
+
+
+const MWST_PRESETS={
+  de:{label:'🇩🇪 Deutschland',speisen:7,getraenke:19,info:'Speisen 7% (ermäßigt) · Getränke 19% (außer Wasser/Direktsäfte: 7%)'},
+  at:{label:'🇦🇹 Österreich',speisen:10,getraenke:20,info:'Speisen 10% (ermäßigt) · Getränke 20% · Außer-Haus-Verkauf: 10%'},
+  ch:{label:'🇨🇭 Schweiz',speisen:2.6,getraenke:8.1,info:'Speisen 2,6% (Sondersatz Restauration) · Getränke 8,1% (Normalsatz)'},
+  custom:{label:'Benutzerdefiniert',speisen:null,getraenke:null,info:''}
+};
+
+function getMwSt(kat){
+  const isK=['Vorspeisen','Hauptgerichte','Nachspeisen'].includes(kat);
+  const satz=isK?(parseFloat(document.getElementById('mwst-speisen').value)||0):(parseFloat(document.getElementById('mwst-getraenke').value)||0);
+  return satz/100;
+}
+
+function applyMwStLand(){
+  const land=document.getElementById('mwst-land').value;
+  const preset=MWST_PRESETS[land];
+  if(land!=='custom'){
+    document.getElementById('mwst-speisen').value=preset.speisen;
+    document.getElementById('mwst-getraenke').value=preset.getraenke;
+  }
+  document.getElementById('mwst-info').textContent=preset.info;
+  recalcPreis();
+}
+
+function onMwStCustom(){
+  document.getElementById('mwst-land').value='custom';
+  document.getElementById('mwst-info').textContent='Benutzerdefinierter Steuersatz';
+  recalcPreis();
+}
+
+function calcPreisForProduct(ware,kat){
+  const gk=v('gesamtkosten'),mat=v('materialeinsatz'),gew=v('gewinn'),kb=gk-mat;
+  const uk=v('umsatz-k'),us=v('umsatz-s'),ut=uk+us;
+  const aK=ut>0?uk/ut:0,aS=ut>0?us/ut:0;
+  const dkK=kb*aK,dkS=kb*aS,gwK=gew*aK,gwS=gew*aS;
+  const isK=['Vorspeisen','Hauptgerichte','Nachspeisen'].includes(kat);
+  const dbT=isK?dkK:dkS,gwT=isK?gwK:gwS;
+  const catK=['Vorspeisen','Hauptgerichte','Nachspeisen'],catS=['Wein','Aperitif','Bier','AFG','Heißgetränke','Schnaps'];
+  const cats=isK?catK:catS;
+  const idx=cats.indexOf(kat);
+  const mwst=getMwSt(kat);
+  if(idx<0)return{dbP:0,gwP:0,netto:ware,brutto:ware*(1+mwst),mwst};
+  const anzArr=[...document.querySelectorAll(isK?'.k-anz':'.s-anz')].map(e=>parseFloat(e.value)||0);
+  const umsArr=[...document.querySelectorAll(isK?'.k-ums':'.s-ums')].map(e=>parseFloat(e.value)||0);
+  const totalU=umsArr.reduce((a,b)=>a+b,0);
+  const vt=totalU>0?umsArr[idx]/totalU:0,anz=anzArr[idx];
+  const dbP=anz>0?dbT*vt/anz:0,gwP=anz>0?gwT*vt/anz:0;
+  const netto=ware+dbP+gwP,brutto=netto*(1+mwst);
+  return{dbP,gwP,netto,brutto,mwst};
+}
+
+function recalcPreis(){
+  const ware=v('p-ware');
+  const kat=document.getElementById('p-kat')?document.getElementById('p-kat').value:'Hauptgerichte';
+  const name=document.getElementById('p-name')?document.getElementById('p-name').value||'Produkt':'Produkt';
+  const r=calcPreisForProduct(ware,kat);
+  const mwstPct=(r.mwst*100).toFixed(1).replace('.0','');
+  const mwstLabel='+ '+mwstPct+'% MwSt.';
+  set('r-ware',fmtE(ware)); set('r-db',fmtE(r.dbP)); set('r-gew',fmtE(r.gwP));
+  set('r-netto',fmtE(r.netto)); set('r-mwst',fmtE(r.netto*r.mwst)); set('r-brutto',fmtE(r.brutto));
+  set('r-mwst-label',mwstLabel);
+  set('r-mwst-sub','inkl. '+mwstPct+'% MwSt. · empfohlener Verkaufspreis');
+  set('r-namelbl',name);
+}
+
+function calcZ(){
+  let total=0;
+  document.querySelectorAll('#ztbody tr').forEach(row=>{
+    const inputs=row.querySelectorAll('input[type=number]');
+    if(inputs.length>=2){const c=(parseFloat(inputs[0].value)||0)*(parseFloat(inputs[1].value)||0);const cc=row.querySelector('.zc');if(cc)cc.textContent=fmtE(c);total+=c;}
+  });
+  set('z-total',fmtE(total));
+}
+
+function addZutat(){
+  const tbody=document.getElementById('ztbody');
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td><input type="text" placeholder="Zutat"></td><td><input type="number" value="100" oninput="calcZ()"></td><td><select><option>g</option><option>kg</option><option>ml</option><option>Stk</option></select></td><td><input type="number" value="0.01" step="0.001" oninput="calcZ()"></td><td class="zc">1,00 €</td><td><button onclick="this.closest('tr').remove();calcZ()" style="border:none;background:none;cursor:pointer;color:var(--text-muted);font-size:16px">×</button></td>`;
+  tbody.appendChild(tr);
+}
+
+function saveProdukt(){
+  const name=document.getElementById('p-name').value||'Produkt';
+  const kat=document.getElementById('p-kat').value;
+  const ware=v('p-ware');
+  const r=calcPreisForProduct(ware,kat);
+  produkte.push({name,kat,ware,dbP:r.dbP,gwP:r.gwP,netto:r.netto,brutto:r.brutto,desc:''});
+  set('d-produkte',produkte.length);
+  saveToStorage();
+  toast('✓ Produkt "'+name+'" gespeichert');
+}
+
+function saveNewProdukt(){
+  const name=document.getElementById('pp-name').value;
+  if(!name){alert('Bitte Produktname eingeben');return;}
+  const kat=document.getElementById('pp-kat').value;
+  const schritte=getSchritte();
+  let ware=0;
+  document.querySelectorAll('#ztbody tr').forEach(row=>{
+    const inputs=row.querySelectorAll('input[type=number]');
+    if(inputs.length>=2)ware+=(parseFloat(inputs[0].value)||0)*(parseFloat(inputs[1].value)||0);
+  });
+  const r=calcPreisForProduct(ware,kat);
+  produkte.push({name,kat,ware,dbP:r.dbP,gwP:r.gwP,netto:r.netto,brutto:r.brutto,schritte,img:ppImgData});
+  set('d-produkte',produkte.length);
+  saveToStorage();
+  toast('✓ Produkt "'+name+'" gespeichert');
+  resetProduktForm();
+  showSub('pp-list',document.querySelector('.subtab'));
+  document.querySelectorAll('.subtab')[0].classList.add('active');
+  document.querySelectorAll('.subtab')[1].classList.remove('active');
+  renderPP();
+}
+
+function renderPP(){
+  const el=document.getElementById('pp-render');
+  if(!el)return;
+  if(produkte.length===0){el.innerHTML='<div class="info-box">ℹ️ Noch keine Produkte angelegt. Klicke auf "+ Neues Produkt".</div>';return;}
+  el.innerHTML=produkte.map((p,i)=>{
+    const imgHtml=p.img
+      ?`<img src="${p.img}" style="width:72px;height:54px;border-radius:var(--radius);object-fit:cover;flex-shrink:0;border:1px solid var(--border)" alt="Anrichtung">`
+      :`<div style="width:72px;height:54px;border-radius:var(--radius);background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">🍽️</div>`;
+    const schritteHtml=p.schritte&&p.schritte.length>0
+      ?`<details style="margin-top:10px"><summary style="font-size:12px;font-weight:500;color:var(--accent);cursor:pointer;list-style:none;padding:6px 0;border-top:1px solid var(--border)">▸ Zubereitungsschritte (${p.schritte.length})</summary><div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">${p.schritte.map((s,si)=>`<div style="display:flex;gap:10px;align-items:flex-start"><div style="min-width:22px;height:22px;border-radius:50%;background:var(--accent);color:#1a1a1a;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">${si+1}</div><div style="font-size:12px;color:var(--text-muted);line-height:1.5;padding-top:2px">${s}</div></div>`).join('')}</div></details>`
+      :'';
+    return`<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:10px"><div style="display:flex;gap:14px;align-items:flex-start">${imgHtml}<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div style="font-weight:600;font-size:14px">${p.name}</div><span style="font-family:'DM Mono',monospace;font-weight:600;font-size:15px;color:var(--accent)">${fmtE(p.brutto)}</span></div><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">${p.kat} · Wareneinsatz ${fmtE(p.ware)} · DB ${fmtE(p.dbP)} · Gewinn ${fmtE(p.gwP)}</div>${p.schritte&&p.schritte.length>0?`<div style="font-size:11px;color:var(--text-hint)">📋 ${p.schritte.length} Schritt${p.schritte.length>1?'e':''} hinterlegt</div>`:''}</div></div>${schritteHtml}</div>`;
+  }).join('');
+}
+
+function renderSK(){
+  const el=document.getElementById('sk-render');
+  if(!el)return;
+  if(produkte.length===0){el.innerHTML='<div class="info-box">ℹ️ Noch keine Produkte angelegt.</div>';return;}
+  const cats=['Vorspeisen','Hauptgerichte','Nachspeisen','Wein','Aperitif','Bier','AFG','Heißgetränke','Schnaps'];
+  const groups={};
+  cats.forEach(c=>groups[c]=[]);
+  produkte.forEach(p=>{if(groups[p.kat])groups[p.kat].push(p);});
+  let html='';
+  cats.forEach(cat=>{
+    if(groups[cat].length===0)return;
+    html+=`<div class="karte-section"><div class="karte-section-title">${cat}</div>`;
+    groups[cat].forEach(p=>{
+      const ratio=p.ware>0?p.dbP/p.ware:0;
+      const bclass=ratio>1.5?'badge-green':ratio>0.8?'badge-blue':'badge-amber';
+      const blbl=ratio>1.5?'Optimal':ratio>0.8?'OK':'Prüfen';
+      html+=`<div class="karte-item"><div><div class="karte-name">${p.name}</div><div class="karte-sub">Ware ${fmtE(p.ware)} · Netto ${fmtE(p.netto)}</div></div><div style="display:flex;align-items:center;gap:10px"><span class="badge ${bclass}">${blbl}</span><span class="karte-price">${fmtE(p.brutto)}</span></div></div>`;
+    });
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+
+function startAIParser(){
+  const zone=document.getElementById('upload-bwa');
+  const result=document.getElementById('ai-result');
+  zone.innerHTML='<div><span class="ai-spinner"></span> KI analysiert BWA-Daten…</div><div style="font-size:12px;color:var(--text-hint);margin-top:4px">Erkenne Positionen: Personalkosten, Wareneinsatz, Miete…</div>';
+  setTimeout(()=>{
+    zone.innerHTML='<div style="color:var(--accent);font-weight:500">✓ Datei erkannt</div>';
+    result.style.display='block';
+    document.getElementById('ai-table').innerHTML=`
+      <div class="ai-field-row"><span class="ai-field-label">Personalkosten</span><span class="ai-field-val">198.000 €</span></div>
+      <div class="ai-field-row"><span class="ai-field-label">Wareneinsatz</span><span class="ai-field-val" style="color:var(--accent)">130.000 €</span></div>
+      <div class="ai-field-row"><span class="ai-field-label">Miete & Nebenkosten</span><span class="ai-field-val">72.000 €</span></div>
+      <div class="ai-field-row"><span class="ai-field-label">Versicherungen</span><span class="ai-field-val">14.000 €</span></div>
+      <div class="ai-field-row"><span class="ai-field-label">Sonstige Kosten</span><span class="ai-field-val">66.000 €</span></div>
+      <div class="ai-field-row"><span class="ai-field-label">Gesamtkosten erkannt</span><span class="ai-field-val" style="color:var(--accent);font-weight:700">480.000 €</span></div>`;
+  },2000);
+}
+
+function acceptAI(){
+  document.getElementById('gesamtkosten').value=480000;
+  document.getElementById('materialeinsatz').value=130000;
+  recalcAll();
+  toast('✓ BWA-Daten übernommen');
+}
+
+function resetAI(){
+  document.getElementById('ai-result').style.display='none';
+  document.getElementById('upload-bwa').innerHTML='<div class="upload-zone-icon">📄</div><div style="font-weight:500;margin-bottom:4px">BWA hochladen</div><div style="font-size:12px;color:var(--text-hint)">PDF oder Excel – KI erkennt alle Positionen automatisch</div>';
+}
+
+function addBetrieb(){
+  const name=prompt('Name des neuen Betriebs:');
+  if(!name)return;
+  const initials=name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  betriebe.push({name,initials,produkte:0});
+  const div=document.createElement('div');
+  div.className='betrieb-card';
+  div.innerHTML=`<div style="display:flex;align-items:center"><div class="betrieb-avatar" style="background:#FAEEDA;color:#633806;margin-right:12px">${initials}</div><div><div style="font-weight:600;font-size:13px">${name}</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px">0 Produkte · Neu</div></div></div><span class="badge badge-amber">Einrichten</span>`;
+  document.getElementById('bc-1').after(div);
+  toast('✓ Betrieb "'+name+'" angelegt');
+}
+
+function saveToStorage(){
+  try{localStorage.setItem('gastro_produkte',JSON.stringify(produkte));}catch(e){}
+}
+
+function loadFromStorage(){
+  try{const d=localStorage.getItem('gastro_produkte');if(d){produkte=JSON.parse(d);set('d-produkte',produkte.length);}}catch(e){}
+}
+
+function exportCSV(){
+  const rows=[['Produkt','Kategorie','Wareneinsatz','DB/Port.','Gew./Port.','Netto','Brutto']];
+  produkte.forEach(p=>rows.push([p.name,p.kat,p.ware.toFixed(2),p.dbP.toFixed(2),p.gwP.toFixed(2),p.netto.toFixed(2),p.brutto.toFixed(2)]));
+  const csv=rows.map(r=>r.join(';')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='gastro_kalkulation.csv'; a.click();
+}
+
+function exportJSON(){
+  const data={betrieb:document.getElementById('active-betrieb-name').textContent,gesamtkosten:v('gesamtkosten'),materialeinsatz:v('materialeinsatz'),gewinn:v('gewinn'),umsatz_kueche:v('umsatz-k'),umsatz_service:v('umsatz-s'),produkte};
+  const a=document.createElement('a');
+  a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(data,null,2));
+  a.download='gastro_kalkulation.json'; a.click();
+}
+
+
+// ============================================================
+// HOTEL + RESTAURANT AUFTEILUNG
+// ============================================================
+
+const HOTEL_POSITIONEN_DEFAULT = [
+  { name: 'Miete / Pacht',           betrag: 72000,  schluessel: 'flaeche',  gesperrt: false },
+  { name: 'Personalkosten',          betrag: 198000, schluessel: 'umsatz',   gesperrt: false },
+  { name: 'Energie & Nebenkosten',   betrag: 28000,  schluessel: 'flaeche',  gesperrt: false },
+  { name: 'Versicherungen',          betrag: 14000,  schluessel: 'umsatz',   gesperrt: false },
+  { name: 'Marketing',               betrag: 18000,  schluessel: 'manuell',  gesperrt: false },
+  { name: 'Abschreibungen',          betrag: 35000,  schluessel: 'manuell',  gesperrt: false },
+  { name: 'Verwaltung / Buchhaltung',betrag: 22000,  schluessel: 'umsatz',   gesperrt: false },
+  { name: 'Wareneinsatz (Gastro)',    betrag: 130000, schluessel: 'direkt',   gesperrt: true  },
+];
+
+const SCHLUESSEL_INFO = {
+  flaeche:  { label: 'Flächenanteil',     icon: '📐', grund: 'Raumkosten wie Miete oder Energie hängen direkt von der genutzten Fläche ab.' },
+  umsatz:   { label: 'Umsatzanteil',      icon: '📊', grund: 'Umsatzabhängige Kosten wie Personal oder Verwaltung spiegeln die wirtschaftliche Aktivität wider.' },
+  ma:       { label: 'Mitarbeiteranteil', icon: '👥', grund: 'Personalnahe Kosten lassen sich am besten nach Mitarbeiterzahl aufteilen.' },
+  direkt:   { label: 'Direkt zuordenbar', icon: '✓',  grund: 'Diese Position gehört vollständig zur Gastronomie und wird 100% übernommen.' },
+  manuell:  { label: 'Manuell (%)',       icon: '✏️', grund: 'Keine eindeutige Formel – bitte den genauen Gastro-Anteil manuell eingeben.' },
+};
+
+let hotelPositionen = JSON.parse(JSON.stringify(HOTEL_POSITIONEN_DEFAULT));
+
+function getHotelKeys() {
+  const fg = parseFloat(document.getElementById('h-flaeche-gesamt').value) || 1;
+  const fga = parseFloat(document.getElementById('h-flaeche-gastro').value) || 0;
+  const ug = parseFloat(document.getElementById('h-umsatz-gesamt').value) || 1;
+  const uga = parseFloat(document.getElementById('h-umsatz-gastro').value) || 0;
+  const mg = parseFloat(document.getElementById('h-ma-gesamt').value) || 1;
+  const mga = parseFloat(document.getElementById('h-ma-gastro').value) || 0;
+  return {
+    flaeche: fga / fg,
+    umsatz:  uga / ug,
+    ma:      mga / mg,
+  };
+}
+
+function getAnteilForPos(pos, keys) {
+  if (pos.schluessel === 'direkt')  return 1.0;
+  if (pos.schluessel === 'flaeche') return keys.flaeche;
+  if (pos.schluessel === 'umsatz')  return keys.umsatz;
+  if (pos.schluessel === 'ma')      return keys.ma;
+  if (pos.schluessel === 'manuell') return (pos.manuellPct || 0) / 100;
+  return 0;
+}
+
+function renderHotelPositionen() {
+  const keys = getHotelKeys();
+  const container = document.getElementById('h-positionen');
+  if (!container) return;
+
+  container.innerHTML = hotelPositionen.map((pos, i) => {
+    const anteil = getAnteilForPos(pos, keys);
+    const gastroKosten = pos.betrag * anteil;
+    const info = SCHLUESSEL_INFO[pos.schluessel] || SCHLUESSEL_INFO.manuell;
+    const isManual = pos.schluessel === 'manuell';
+    const isDirekt = pos.schluessel === 'direkt';
+
+    return `
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px">
+      <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
+
+        <!-- Name + Betrag -->
+        <div style="flex:1;min-width:160px">
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:3px">Kostenposition</div>
+          ${pos.gesperrt
+            ? `<div style="font-size:13px;font-weight:600">${pos.name}</div>`
+            : `<input type="text" value="${pos.name}" style="font-size:13px;font-weight:500;border:none;background:transparent;color:var(--text);width:100%;padding:0" onchange="hotelPositionen[${i}].name=this.value">`
+          }
+        </div>
+        <div style="min-width:110px">
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:3px">Betrag (€)</div>
+          <input type="number" value="${pos.betrag}" style="font-size:13px;font-weight:500;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);padding:5px 8px;width:110px" oninput="hotelPositionen[${i}].betrag=parseFloat(this.value)||0;recalcHotel()">
+        </div>
+
+        <!-- Schlüssel Auswahl -->
+        <div style="min-width:150px">
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:3px">Verteilungsschlüssel ${isDirekt ? '' : '<span style="color:var(--accent);font-size:10px">KI</span>'}</div>
+          <select style="font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);width:100%" ${isDirekt ? 'disabled' : ''} onchange="hotelPositionen[${i}].schluessel=this.value;recalcHotel()">
+            <option value="flaeche" ${pos.schluessel==='flaeche'?'selected':''}>📐 Flächenanteil (${(keys.flaeche*100).toFixed(1)}%)</option>
+            <option value="umsatz"  ${pos.schluessel==='umsatz' ?'selected':''}>📊 Umsatzanteil (${(keys.umsatz*100).toFixed(1)}%)</option>
+            <option value="ma"      ${pos.schluessel==='ma'     ?'selected':''}>👥 Mitarbeiteranteil (${(keys.ma*100).toFixed(1)}%)</option>
+            <option value="direkt"  ${pos.schluessel==='direkt' ?'selected':''}>✓ Direkt (100%)</option>
+            <option value="manuell" ${pos.schluessel==='manuell'?'selected':''}>✏️ Manuell (%)</option>
+          </select>
+        </div>
+
+        <!-- Manuell % -->
+        ${isManual ? `
+        <div style="min-width:80px">
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:3px">Gastro %</div>
+          <input type="number" value="${pos.manuellPct||0}" min="0" max="100" step="1" style="font-size:13px;padding:5px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--surface);color:var(--text);width:80px" oninput="hotelPositionen[${i}].manuellPct=parseFloat(this.value)||0;recalcHotel()">
+        </div>` : ''}
+
+        <!-- Ergebnis -->
+        <div style="min-width:100px;text-align:right">
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:3px">Gastro-Anteil</div>
+          <div style="font-size:15px;font-weight:700;font-family:'DM Mono',monospace;color:var(--accent)">${fmtE(gastroKosten)}</div>
+          <div style="font-size:10px;color:var(--text-hint)">${(anteil*100).toFixed(1)}% von ${fmtE(pos.betrag)}</div>
+        </div>
+
+        <!-- Delete -->
+        ${!pos.gesperrt ? `<button onclick="hotelPositionen.splice(${i},1);renderHotelPositionen();recalcHotel()" style="border:none;background:none;cursor:pointer;color:var(--text-hint);font-size:18px;padding:4px;align-self:center">×</button>` : '<div style="width:26px"></div>'}
+      </div>
+
+      <!-- KI-Erklärung -->
+      <div style="margin-top:8px;padding:7px 10px;background:var(--surface);border-radius:6px;font-size:11px;color:var(--text-hint);border-left:2px solid var(--accent);line-height:1.5">
+        ${info.icon} <strong style="color:var(--text-muted)">${info.label}:</strong> ${info.grund}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function recalcHotel() {
+  const keys = getHotelKeys();
+
+  // Update key displays
+  const set2 = (id, val) => { const e = document.getElementById(id); if (e) e.textContent = val; };
+  set2('h-key-flaeche', (keys.flaeche * 100).toFixed(1) + '%');
+  set2('h-key-umsatz',  (keys.umsatz  * 100).toFixed(1) + '%');
+  set2('h-key-ma',      (keys.ma      * 100).toFixed(1) + '%');
+
+  // Recalc each position
+  let totalGesamt = 0, totalGastro = 0, wareneinsatzGastro = 0;
+  hotelPositionen.forEach(pos => {
+    const anteil = getAnteilForPos(pos, keys);
+    totalGesamt += pos.betrag;
+    const gastro = pos.betrag * anteil;
+    totalGastro += gastro;
+    if (pos.schluessel === 'direkt') wareneinsatzGastro += gastro;
+  });
+
+  const anteilGesamt = totalGesamt > 0 ? totalGastro / totalGesamt : 0;
+  set2('h-res-gesamt',  fmtE(totalGesamt));
+  set2('h-res-anteil',  (anteilGesamt * 100).toFixed(1) + '%');
+  set2('h-res-kosten',  fmtE(totalGastro));
+
+  // Ergebnis-Tabelle
+  const tbl = document.getElementById('h-ergebnis-tabelle');
+  if (tbl) {
+    const rows = hotelPositionen.map(pos => {
+      const a = getAnteilForPos(pos, keys);
+      const gastro = pos.betrag * a;
+      const info = SCHLUESSEL_INFO[pos.schluessel];
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px">
+        <span style="color:var(--text-muted);flex:1">${pos.name}</span>
+        <span style="color:var(--text-hint);width:90px;text-align:center">${info.icon} ${(a*100).toFixed(1)}%</span>
+        <span style="font-family:'DM Mono',monospace;font-weight:600;width:100px;text-align:right;color:var(--accent)">${fmtE(gastro)}</span>
+      </div>`;
+    }).join('');
+    tbl.innerHTML = rows + `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:13px;font-weight:700"><span>Gesamt Gastro-Kosten</span><span style="font-family:'DM Mono',monospace;color:var(--accent)">${fmtE(totalGastro)}</span></div>`;
+  }
+
+  // Transfer box
+  const box = document.getElementById('h-transfer-box');
+  if (box) box.style.display = totalGastro > 0 ? 'block' : 'none';
+  set2('h-transfer-kosten',  fmtE(totalGastro));
+  set2('h-transfer-material', fmtE(wareneinsatzGastro));
+
+  renderHotelPositionen();
+}
+
+function addHotelPosition() {
+  hotelPositionen.push({ name: 'Neue Position', betrag: 0, schluessel: 'umsatz', gesperrt: false });
+  recalcHotel();
+}
+
+function transferToBWA() {
+  const keys = getHotelKeys();
+  let totalGastro = 0, wareneinsatzGastro = 0;
+  hotelPositionen.forEach(pos => {
+    const anteil = getAnteilForPos(pos, keys);
+    const gastro = pos.betrag * anteil;
+    totalGastro += gastro;
+    if (pos.schluessel === 'direkt') wareneinsatzGastro += gastro;
+  });
+
+  // Write into BWA fields
+  const gk = document.getElementById('gesamtkosten');
+  const mat = document.getElementById('materialeinsatz');
+  const gew = document.getElementById('gewinn');
+  if (gk)  gk.value  = Math.round(totalGastro);
+  if (mat) mat.value = Math.round(wareneinsatzGastro);
+  recalcAll();
+
+  toast('✓ Gastro-Kosten in BWA übernommen: ' + fmtE(totalGastro));
+  // Switch to BWA panel
+  showPanel('bwa');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'bwa'")) n.classList.add('active');
+  });
+}
+
+// Init hotel on first load
+function initHotel() {
+  recalcHotel();
+}
+
+,kat:'Hauptgerichte',ware:4.8,dbP:55.2,gwP:11.8,netto:71.8,brutto:85.44,desc:'Klassiker des Hauses'});
+produkte.push({name:'Haussuppe',kat:'Vorspeisen',ware:1.2,dbP:18.4,gwP:3.9,netto:23.5,brutto:27.97,desc:''});
+produkte.push({name:'Tiramisu',kat:'Nachspeisen',ware:1.8,dbP:22.1,gwP:4.7,netto:28.6,brutto:34.03,desc:''});
+loadFromStorage();
+recalcAll();
+initHotel();
+</script>
+</body>
+</html>
